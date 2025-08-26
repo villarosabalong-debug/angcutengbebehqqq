@@ -1,0 +1,234 @@
+document.addEventListener('DOMContentLoaded', () => {
+    // Loading screen animation
+    setTimeout(() => {
+        document.querySelector('.loading-screen').style.display = 'none';
+        document.querySelector('.game-container').style.display = 'block';
+        startGame();
+        createStars();
+    }, 3000); // Show loading screen for 3 seconds
+
+    // Music player functionality
+    const playButton = document.querySelector('.play-button');
+    const musicDisc = document.querySelector('.music-disc');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicPlayer = document.querySelector('.music-player');
+    let isPlaying = false;
+    let fadeInterval;
+    let particleInterval;
+    let heartParticleInterval;
+
+    function createMusicParticle() {
+        const particle = document.createElement('div');
+        particle.className = 'music-particle';
+        
+        // Random position within the music player
+        const randomX = Math.random() * (musicPlayer.clientWidth - 20);
+        particle.style.left = randomX + 'px';
+        particle.style.bottom = '0';
+        
+        // Random size variation
+        const size = 15 + Math.random() * 10;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        
+        // Random rotation
+        const rotation = Math.random() * 360;
+        particle.style.transform = `rotate(${rotation}deg)`;
+        
+        // Add animation
+        particle.style.animation = `floatUp ${2 + Math.random() * 2}s linear forwards`;
+        
+        musicPlayer.appendChild(particle);
+        
+        // Remove particle after animation
+        setTimeout(() => {
+            particle.remove();
+        }, 4000);
+    }
+
+    function createHeartParticle() {
+        const particle = document.createElement('div');
+        particle.className = 'heart-particle';
+        
+        // Random position across the screen width
+        const randomX = Math.random() * window.innerWidth;
+        particle.style.left = randomX + 'px';
+        
+        // Random size variation
+        const size = 15 + Math.random() * 15;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        
+        // Random rotation
+        const rotation = Math.random() * 360;
+        particle.style.transform = `rotate(${rotation}deg)`;
+        
+        // Add animation
+        particle.style.animation = `floatHeart ${3 + Math.random() * 2}s linear forwards`;
+        
+        document.body.appendChild(particle);
+        
+        // Remove particle after animation
+        setTimeout(() => {
+            particle.remove();
+        }, 5000);
+    }
+
+    function startParticles() {
+        particleInterval = setInterval(createMusicParticle, 200);
+    }
+
+    function stopParticles() {
+        clearInterval(particleInterval);
+    }
+
+    function startHeartParticles() {
+        heartParticleInterval = setInterval(createHeartParticle, 300);
+    }
+
+    function stopHeartParticles() {
+        clearInterval(heartParticleInterval);
+    }
+
+    function fadeOut(callback) {
+        clearInterval(fadeInterval);
+        fadeInterval = setInterval(() => {
+            if (bgMusic.volume > 0.1) {
+                bgMusic.volume -= 0.1;
+            } else {
+                clearInterval(fadeInterval);
+                bgMusic.volume = 0;
+                if (callback) callback();
+            }
+        }, 100);
+    }
+
+    function fadeIn() {
+        bgMusic.volume = 0;
+        bgMusic.play();
+        clearInterval(fadeInterval);
+        fadeInterval = setInterval(() => {
+            if (bgMusic.volume < 0.9) {
+                bgMusic.volume += 0.1;
+            } else {
+                clearInterval(fadeInterval);
+                bgMusic.volume = 1;
+            }
+        }, 100);
+    }
+
+    playButton.addEventListener('click', () => {
+        if (isPlaying) {
+            fadeOut(() => {
+                bgMusic.pause();
+            });
+            musicDisc.classList.remove('playing');
+            playButton.textContent = 'Play Music';
+            stopParticles();
+            stopHeartParticles();
+        } else {
+            fadeIn();
+            musicDisc.classList.add('playing');
+            playButton.textContent = 'Pause Music';
+            startParticles();
+            startHeartParticles();
+        }
+        isPlaying = !isPlaying;
+    });
+
+    // Set initial volume
+    bgMusic.volume = 0;
+});
+
+let score = 0;
+let gameActive = true;
+
+function createStars() {
+    const gameContainer = document.querySelector('.game-container');
+    const numberOfStars = 15;
+
+    for (let i = 0; i < numberOfStars; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        
+        // Random position
+        const randomX = Math.random() * (gameContainer.clientWidth - 30);
+        const randomY = Math.random() * (gameContainer.clientHeight - 30);
+        
+        // Random delay for animation
+        const randomDelay = Math.random() * 2;
+        
+        star.style.left = randomX + 'px';
+        star.style.top = randomY + 'px';
+        star.style.animationDelay = randomDelay + 's';
+        
+        gameContainer.appendChild(star);
+    }
+}
+
+function startGame() {
+    const cinnamoroll = document.getElementById('cinnamoroll');
+    const gameContainer = document.querySelector('.game-container');
+    
+    function moveCinnamoroll() {
+        if (!gameActive) return;
+        
+        const maxX = gameContainer.clientWidth - cinnamoroll.clientWidth;
+        const maxY = gameContainer.clientHeight - cinnamoroll.clientHeight;
+        
+        const randomX = Math.floor(Math.random() * maxX);
+        const randomY = Math.floor(Math.random() * maxY);
+        
+        cinnamoroll.style.left = randomX + 'px';
+        cinnamoroll.style.top = randomY + 'px';
+    }
+
+    // Initial position
+    moveCinnamoroll();
+
+    // Move Cinnamoroll every 1.5 seconds
+    setInterval(moveCinnamoroll, 1500);
+
+    // Click event to catch Cinnamoroll
+    cinnamoroll.addEventListener('click', () => {
+        score++;
+        document.getElementById('score').textContent = score;
+        
+        if (score >= 5) {
+            gameActive = false;
+            showLetterDialog();
+        } else {
+            moveCinnamoroll();
+        }
+    });
+}
+
+function showLetterDialog() {
+    Swal.fire({
+        title: 'You caught Cinnamoroll!',
+        text: 'Would you like to read a special letter?',
+        imageUrl: 'assets/cinnamoroll.png',
+        imageWidth: 150,
+        imageHeight: 150,
+        showCancelButton: true,
+        confirmButtonText: '',
+        cancelButtonText: '',
+        buttonsStyling: false,
+        customClass: {
+            confirmButton: 'swal2-confirm',
+            cancelButton: 'swal2-cancel',
+            popup: 'swal2-popup'
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            document.querySelector('.game-container').style.display = 'none';
+            document.querySelector('.letter-container').style.display = 'block';
+        } else {
+            // If user clicks "No", restart the game
+            score = 0;
+            document.getElementById('score').textContent = score;
+            gameActive = true;
+            startGame();
+        }
+    });
+} 
